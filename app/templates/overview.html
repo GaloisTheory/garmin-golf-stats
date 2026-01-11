@@ -1,0 +1,325 @@
+{% extends "base.html" %}
+
+{% block title %}Overview - Golf Stats{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Golf Statistics Overview</h1>
+    <a href="{{ url_for('main.import_rounds') }}" class="btn btn-primary">Import Round</a>
+</div>
+
+<!-- Summary Stat Board -->
+<section class="stat-board">
+    <h2>Performance Summary</h2>
+    <div class="stat-windows">
+        <table class="stats-table">
+            <thead>
+                <tr>
+                    <th>Metric</th>
+                    <th>Career</th>
+                    <th>Season</th>
+                    <th>Last 5</th>
+                    <th>Last 10</th>
+                    <th>Last 20</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Rounds</td>
+                    <td>{{ stat_windows.career.rounds_played or '-' }}</td>
+                    <td>{{ stat_windows.season.rounds_played or '-' }}</td>
+                    <td>{{ stat_windows.last_5.rounds_played or '-' }}</td>
+                    <td>{{ stat_windows.last_10.rounds_played or '-' }}</td>
+                    <td>{{ stat_windows.last_20.rounds_played or '-' }}</td>
+                </tr>
+                <tr>
+                    <td>Scoring Avg</td>
+                    <td>{{ stat_windows.career.scoring_avg or '-' }}</td>
+                    <td>{{ stat_windows.season.scoring_avg or '-' }}</td>
+                    <td>{{ stat_windows.last_5.scoring_avg or '-' }}</td>
+                    <td>{{ stat_windows.last_10.scoring_avg or '-' }}</td>
+                    <td>{{ stat_windows.last_20.scoring_avg or '-' }}</td>
+                </tr>
+                <tr>
+                    <td>Score to Par</td>
+                    <td>{{ '%+.1f'|format(stat_windows.career.score_to_par_avg) if stat_windows.career.score_to_par_avg else '-' }}</td>
+                    <td>{{ '%+.1f'|format(stat_windows.season.score_to_par_avg) if stat_windows.season.score_to_par_avg else '-' }}</td>
+                    <td>{{ '%+.1f'|format(stat_windows.last_5.score_to_par_avg) if stat_windows.last_5.score_to_par_avg else '-' }}</td>
+                    <td>{{ '%+.1f'|format(stat_windows.last_10.score_to_par_avg) if stat_windows.last_10.score_to_par_avg else '-' }}</td>
+                    <td>{{ '%+.1f'|format(stat_windows.last_20.score_to_par_avg) if stat_windows.last_20.score_to_par_avg else '-' }}</td>
+                </tr>
+                <tr>
+                    <td>FIR %</td>
+                    <td>{{ '%.1f%%'|format(stat_windows.career.fairway_pct) if stat_windows.career.fairway_pct else '-' }}</td>
+                    <td>{{ '%.1f%%'|format(stat_windows.season.fairway_pct) if stat_windows.season.fairway_pct else '-' }}</td>
+                    <td>{{ '%.1f%%'|format(stat_windows.last_5.fairway_pct) if stat_windows.last_5.fairway_pct else '-' }}</td>
+                    <td>{{ '%.1f%%'|format(stat_windows.last_10.fairway_pct) if stat_windows.last_10.fairway_pct else '-' }}</td>
+                    <td>{{ '%.1f%%'|format(stat_windows.last_20.fairway_pct) if stat_windows.last_20.fairway_pct else '-' }}</td>
+                </tr>
+                <tr>
+                    <td>GIR %</td>
+                    <td>{{ '%.1f%%'|format(stat_windows.career.gir_pct) if stat_windows.career.gir_pct else '-' }}</td>
+                    <td>{{ '%.1f%%'|format(stat_windows.season.gir_pct) if stat_windows.season.gir_pct else '-' }}</td>
+                    <td>{{ '%.1f%%'|format(stat_windows.last_5.gir_pct) if stat_windows.last_5.gir_pct else '-' }}</td>
+                    <td>{{ '%.1f%%'|format(stat_windows.last_10.gir_pct) if stat_windows.last_10.gir_pct else '-' }}</td>
+                    <td>{{ '%.1f%%'|format(stat_windows.last_20.gir_pct) if stat_windows.last_20.gir_pct else '-' }}</td>
+                </tr>
+                <tr>
+                    <td>Putts/Round</td>
+                    <td>{{ stat_windows.career.putts_per_round or '-' }}</td>
+                    <td>{{ stat_windows.season.putts_per_round or '-' }}</td>
+                    <td>{{ stat_windows.last_5.putts_per_round or '-' }}</td>
+                    <td>{{ stat_windows.last_10.putts_per_round or '-' }}</td>
+                    <td>{{ stat_windows.last_20.putts_per_round or '-' }}</td>
+                </tr>
+                <tr>
+                    <td>Scramble %</td>
+                    <td>{{ '%.1f%%'|format(stat_windows.career.scramble_pct) if stat_windows.career.scramble_pct else '-' }}</td>
+                    <td>{{ '%.1f%%'|format(stat_windows.season.scramble_pct) if stat_windows.season.scramble_pct else '-' }}</td>
+                    <td>{{ '%.1f%%'|format(stat_windows.last_5.scramble_pct) if stat_windows.last_5.scramble_pct else '-' }}</td>
+                    <td>{{ '%.1f%%'|format(stat_windows.last_10.scramble_pct) if stat_windows.last_10.scramble_pct else '-' }}</td>
+                    <td>{{ '%.1f%%'|format(stat_windows.last_20.scramble_pct) if stat_windows.last_20.scramble_pct else '-' }}</td>
+                </tr>
+                <tr class="sg-row">
+                    <td>SG: OTT</td>
+                    <td class="{{ 'positive' if stat_windows.career.sg_ott_avg > 0 else 'negative' if stat_windows.career.sg_ott_avg < 0 else '' }}">{{ '%+.2f'|format(stat_windows.career.sg_ott_avg) if stat_windows.career.sg_ott_avg else '-' }}</td>
+                    <td class="{{ 'positive' if stat_windows.season.sg_ott_avg > 0 else 'negative' if stat_windows.season.sg_ott_avg < 0 else '' }}">{{ '%+.2f'|format(stat_windows.season.sg_ott_avg) if stat_windows.season.sg_ott_avg else '-' }}</td>
+                    <td class="{{ 'positive' if stat_windows.last_5.sg_ott_avg > 0 else 'negative' if stat_windows.last_5.sg_ott_avg < 0 else '' }}">{{ '%+.2f'|format(stat_windows.last_5.sg_ott_avg) if stat_windows.last_5.sg_ott_avg else '-' }}</td>
+                    <td class="{{ 'positive' if stat_windows.last_10.sg_ott_avg > 0 else 'negative' if stat_windows.last_10.sg_ott_avg < 0 else '' }}">{{ '%+.2f'|format(stat_windows.last_10.sg_ott_avg) if stat_windows.last_10.sg_ott_avg else '-' }}</td>
+                    <td class="{{ 'positive' if stat_windows.last_20.sg_ott_avg > 0 else 'negative' if stat_windows.last_20.sg_ott_avg < 0 else '' }}">{{ '%+.2f'|format(stat_windows.last_20.sg_ott_avg) if stat_windows.last_20.sg_ott_avg else '-' }}</td>
+                </tr>
+                <tr class="sg-row">
+                    <td>SG: APP</td>
+                    <td class="{{ 'positive' if stat_windows.career.sg_app_avg > 0 else 'negative' if stat_windows.career.sg_app_avg < 0 else '' }}">{{ '%+.2f'|format(stat_windows.career.sg_app_avg) if stat_windows.career.sg_app_avg else '-' }}</td>
+                    <td class="{{ 'positive' if stat_windows.season.sg_app_avg > 0 else 'negative' if stat_windows.season.sg_app_avg < 0 else '' }}">{{ '%+.2f'|format(stat_windows.season.sg_app_avg) if stat_windows.season.sg_app_avg else '-' }}</td>
+                    <td class="{{ 'positive' if stat_windows.last_5.sg_app_avg > 0 else 'negative' if stat_windows.last_5.sg_app_avg < 0 else '' }}">{{ '%+.2f'|format(stat_windows.last_5.sg_app_avg) if stat_windows.last_5.sg_app_avg else '-' }}</td>
+                    <td class="{{ 'positive' if stat_windows.last_10.sg_app_avg > 0 else 'negative' if stat_windows.last_10.sg_app_avg < 0 else '' }}">{{ '%+.2f'|format(stat_windows.last_10.sg_app_avg) if stat_windows.last_10.sg_app_avg else '-' }}</td>
+                    <td class="{{ 'positive' if stat_windows.last_20.sg_app_avg > 0 else 'negative' if stat_windows.last_20.sg_app_avg < 0 else '' }}">{{ '%+.2f'|format(stat_windows.last_20.sg_app_avg) if stat_windows.last_20.sg_app_avg else '-' }}</td>
+                </tr>
+                <tr class="sg-row">
+                    <td>SG: ARG</td>
+                    <td class="{{ 'positive' if stat_windows.career.sg_arg_avg > 0 else 'negative' if stat_windows.career.sg_arg_avg < 0 else '' }}">{{ '%+.2f'|format(stat_windows.career.sg_arg_avg) if stat_windows.career.sg_arg_avg else '-' }}</td>
+                    <td class="{{ 'positive' if stat_windows.season.sg_arg_avg > 0 else 'negative' if stat_windows.season.sg_arg_avg < 0 else '' }}">{{ '%+.2f'|format(stat_windows.season.sg_arg_avg) if stat_windows.season.sg_arg_avg else '-' }}</td>
+                    <td class="{{ 'positive' if stat_windows.last_5.sg_arg_avg > 0 else 'negative' if stat_windows.last_5.sg_arg_avg < 0 else '' }}">{{ '%+.2f'|format(stat_windows.last_5.sg_arg_avg) if stat_windows.last_5.sg_arg_avg else '-' }}</td>
+                    <td class="{{ 'positive' if stat_windows.last_10.sg_arg_avg > 0 else 'negative' if stat_windows.last_10.sg_arg_avg < 0 else '' }}">{{ '%+.2f'|format(stat_windows.last_10.sg_arg_avg) if stat_windows.last_10.sg_arg_avg else '-' }}</td>
+                    <td class="{{ 'positive' if stat_windows.last_20.sg_arg_avg > 0 else 'negative' if stat_windows.last_20.sg_arg_avg < 0 else '' }}">{{ '%+.2f'|format(stat_windows.last_20.sg_arg_avg) if stat_windows.last_20.sg_arg_avg else '-' }}</td>
+                </tr>
+                <tr class="sg-row">
+                    <td>SG: PUTT</td>
+                    <td class="{{ 'positive' if stat_windows.career.sg_putt_avg > 0 else 'negative' if stat_windows.career.sg_putt_avg < 0 else '' }}">{{ '%+.2f'|format(stat_windows.career.sg_putt_avg) if stat_windows.career.sg_putt_avg else '-' }}</td>
+                    <td class="{{ 'positive' if stat_windows.season.sg_putt_avg > 0 else 'negative' if stat_windows.season.sg_putt_avg < 0 else '' }}">{{ '%+.2f'|format(stat_windows.season.sg_putt_avg) if stat_windows.season.sg_putt_avg else '-' }}</td>
+                    <td class="{{ 'positive' if stat_windows.last_5.sg_putt_avg > 0 else 'negative' if stat_windows.last_5.sg_putt_avg < 0 else '' }}">{{ '%+.2f'|format(stat_windows.last_5.sg_putt_avg) if stat_windows.last_5.sg_putt_avg else '-' }}</td>
+                    <td class="{{ 'positive' if stat_windows.last_10.sg_putt_avg > 0 else 'negative' if stat_windows.last_10.sg_putt_avg < 0 else '' }}">{{ '%+.2f'|format(stat_windows.last_10.sg_putt_avg) if stat_windows.last_10.sg_putt_avg else '-' }}</td>
+                    <td class="{{ 'positive' if stat_windows.last_20.sg_putt_avg > 0 else 'negative' if stat_windows.last_20.sg_putt_avg < 0 else '' }}">{{ '%+.2f'|format(stat_windows.last_20.sg_putt_avg) if stat_windows.last_20.sg_putt_avg else '-' }}</td>
+                </tr>
+                <tr class="sg-row sg-total">
+                    <td>SG: Total</td>
+                    <td class="{{ 'positive' if stat_windows.career.sg_total_avg > 0 else 'negative' if stat_windows.career.sg_total_avg < 0 else '' }}">{{ '%+.2f'|format(stat_windows.career.sg_total_avg) if stat_windows.career.sg_total_avg else '-' }}</td>
+                    <td class="{{ 'positive' if stat_windows.season.sg_total_avg > 0 else 'negative' if stat_windows.season.sg_total_avg < 0 else '' }}">{{ '%+.2f'|format(stat_windows.season.sg_total_avg) if stat_windows.season.sg_total_avg else '-' }}</td>
+                    <td class="{{ 'positive' if stat_windows.last_5.sg_total_avg > 0 else 'negative' if stat_windows.last_5.sg_total_avg < 0 else '' }}">{{ '%+.2f'|format(stat_windows.last_5.sg_total_avg) if stat_windows.last_5.sg_total_avg else '-' }}</td>
+                    <td class="{{ 'positive' if stat_windows.last_10.sg_total_avg > 0 else 'negative' if stat_windows.last_10.sg_total_avg < 0 else '' }}">{{ '%+.2f'|format(stat_windows.last_10.sg_total_avg) if stat_windows.last_10.sg_total_avg else '-' }}</td>
+                    <td class="{{ 'positive' if stat_windows.last_20.sg_total_avg > 0 else 'negative' if stat_windows.last_20.sg_total_avg < 0 else '' }}">{{ '%+.2f'|format(stat_windows.last_20.sg_total_avg) if stat_windows.last_20.sg_total_avg else '-' }}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- Rounds List -->
+<section class="rounds-list">
+    <h2>Round History</h2>
+    {% if rounds %}
+    <div class="table-container">
+        <table class="rounds-table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Course</th>
+                    <th>Score</th>
+                    <th>+/-</th>
+                    <th>Diff</th>
+                    <th>FIR</th>
+                    <th>GIR</th>
+                    <th>Putts</th>
+                    <th>SG:OTT</th>
+                    <th>SG:APP</th>
+                    <th>SG:ARG</th>
+                    <th>SG:PUTT</th>
+                    <th>SG:TOT</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for round in rounds %}
+                <tr onclick="window.location='{{ url_for('main.round_detail', round_id=round.id) }}'" class="clickable">
+                    <td>{{ round.date_played.strftime('%Y-%m-%d') }}</td>
+                    <td>{{ round.course.name if round.course else 'Unknown' }}</td>
+                    <td>{{ round.score }}</td>
+                    <td class="{{ 'positive' if round.score_to_par < 0 else 'negative' if round.score_to_par > 0 else '' }}">
+                        {{ '%+d'|format(round.score_to_par) if round.score_to_par is not none else '-' }}
+                    </td>
+                    <td>{{ '%.1f'|format(round.differential) if round.differential else '-' }}</td>
+                    <td>{{ round.fairways_hit }}/{{ round.fairways_total }}</td>
+                    <td>{{ round.greens_hit }}/{{ round.holes|length }}</td>
+                    <td>{{ round.total_putts }}</td>
+                    {% set sg = round.strokes_gained|selectattr('baseline_type', 'eq', 'pga')|first %}
+                    <td class="{{ 'positive' if sg and sg.sg_ott > 0 else 'negative' if sg and sg.sg_ott < 0 else '' }}">
+                        {{ '%+.2f'|format(sg.sg_ott) if sg else '-' }}
+                    </td>
+                    <td class="{{ 'positive' if sg and sg.sg_app > 0 else 'negative' if sg and sg.sg_app < 0 else '' }}">
+                        {{ '%+.2f'|format(sg.sg_app) if sg else '-' }}
+                    </td>
+                    <td class="{{ 'positive' if sg and sg.sg_arg > 0 else 'negative' if sg and sg.sg_arg < 0 else '' }}">
+                        {{ '%+.2f'|format(sg.sg_arg) if sg else '-' }}
+                    </td>
+                    <td class="{{ 'positive' if sg and sg.sg_putt > 0 else 'negative' if sg and sg.sg_putt < 0 else '' }}">
+                        {{ '%+.2f'|format(sg.sg_putt) if sg else '-' }}
+                    </td>
+                    <td class="{{ 'positive' if sg and sg.sg_total > 0 else 'negative' if sg and sg.sg_total < 0 else '' }}">
+                        {{ '%+.2f'|format(sg.sg_total) if sg else '-' }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="no-data">No rounds recorded yet. <a href="{{ url_for('main.import_rounds') }}">Import your first round</a>.</p>
+    {% endif %}
+</section>
+
+<!-- Charts Section -->
+{% if rounds %}
+<section class="charts-section">
+    <h2>Trends Over Time</h2>
+    <div class="charts-grid">
+        <div class="chart-container">
+            <canvas id="sgChart"></canvas>
+        </div>
+        <div class="chart-container">
+            <canvas id="scoreChart"></canvas>
+        </div>
+    </div>
+</section>
+
+<!-- Hole-by-Hole SG -->
+<section class="hole-sg">
+    <h2>Strokes Gained by Hole</h2>
+    <table class="hole-sg-table">
+        <thead>
+            <tr>
+                <th>Hole</th>
+                {% for i in range(1, 10) %}
+                <th>{{ i }}</th>
+                {% endfor %}
+                <th class="subtotal">Front</th>
+                {% for i in range(10, 19) %}
+                <th>{{ i }}</th>
+                {% endfor %}
+                <th class="subtotal">Back</th>
+                <th class="total">Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>Avg SG</td>
+                {% for i in range(1, 10) %}
+                <td class="{{ 'positive' if hole_sg.get(i, 0) > 0 else 'negative' if hole_sg.get(i, 0) < 0 else '' }}">
+                    {{ '%+.2f'|format(hole_sg.get(i, 0)) }}
+                </td>
+                {% endfor %}
+                <td class="subtotal {{ 'positive' if hole_sg.get('front_9', 0) > 0 else 'negative' if hole_sg.get('front_9', 0) < 0 else '' }}">
+                    {{ '%+.2f'|format(hole_sg.get('front_9', 0)) }}
+                </td>
+                {% for i in range(10, 19) %}
+                <td class="{{ 'positive' if hole_sg.get(i, 0) > 0 else 'negative' if hole_sg.get(i, 0) < 0 else '' }}">
+                    {{ '%+.2f'|format(hole_sg.get(i, 0)) }}
+                </td>
+                {% endfor %}
+                <td class="subtotal {{ 'positive' if hole_sg.get('back_9', 0) > 0 else 'negative' if hole_sg.get('back_9', 0) < 0 else '' }}">
+                    {{ '%+.2f'|format(hole_sg.get('back_9', 0)) }}
+                </td>
+                <td class="total {{ 'positive' if hole_sg.get('total', 0) > 0 else 'negative' if hole_sg.get('total', 0) < 0 else '' }}">
+                    {{ '%+.2f'|format(hole_sg.get('total', 0)) }}
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</section>
+
+<!-- SG by Distance -->
+<section class="sg-distance">
+    <h2>Strokes Gained by Distance</h2>
+    <div class="table-container">
+        <table class="sg-distance-table">
+            <thead>
+                <tr>
+                    <th>Distance</th>
+                    <th>Total SG</th>
+                    <th>Shots</th>
+                    <th>SG/Shot</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for bucket, data in sg_by_distance.items() %}
+                <tr>
+                    <td>{{ bucket }}</td>
+                    <td class="{{ 'positive' if data.total_sg > 0 else 'negative' if data.total_sg < 0 else '' }}">
+                        {{ '%+.2f'|format(data.total_sg) }}
+                    </td>
+                    <td>{{ data.count }}</td>
+                    <td class="{{ 'positive' if data.sg_per_shot > 0 else 'negative' if data.sg_per_shot < 0 else '' }}">
+                        {{ '%+.3f'|format(data.sg_per_shot) }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- Putting by Distance -->
+<section class="putting-distance">
+    <h2>Putting by Distance</h2>
+    <div class="table-container">
+        <table class="putting-table">
+            <thead>
+                <tr>
+                    <th>Distance</th>
+                    <th>Total SG</th>
+                    <th>Putts</th>
+                    <th>SG/Putt</th>
+                    <th>Make %</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for bucket, data in putting_by_distance.items() %}
+                <tr>
+                    <td>{{ bucket }}</td>
+                    <td class="{{ 'positive' if data.total_sg > 0 else 'negative' if data.total_sg < 0 else '' }}">
+                        {{ '%+.2f'|format(data.total_sg) }}
+                    </td>
+                    <td>{{ data.count }}</td>
+                    <td class="{{ 'positive' if data.sg_per_putt > 0 else 'negative' if data.sg_per_putt < 0 else '' }}">
+                        {{ '%+.3f'|format(data.sg_per_putt) }}
+                    </td>
+                    <td>{{ '%.1f%%'|format(data.make_pct) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Load chart data and render
+    fetch('{{ url_for("main.api_stats") }}')
+        .then(response => response.json())
+        .then(data => {
+            renderCharts(data);
+        });
+</script>
+{% endblock %}

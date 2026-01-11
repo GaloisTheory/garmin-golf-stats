@@ -1,0 +1,245 @@
+{% extends "base.html" %}
+
+{% block title %}{% if is_edit %}Edit Round{% else %}Preview Import{% endif %} - Golf Stats{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>{% if is_edit %}Edit Round{% else %}Preview & Edit Round{% endif %}</h1>
+    <p class="help-text">Review and correct shot data before {% if is_edit %}saving{% else %}importing{% endif %}. Garmin data can be buggy - fix any errors here.</p>
+</div>
+
+<form method="POST" action="{% if is_edit %}{{ url_for('main.round_edit', round_id=round.id) }}{% else %}{{ url_for('main.import_save', garmin_id=garmin_id) }}{% endif %}" class="import-form">
+    <!-- Round Info -->
+    <section class="round-info-form">
+        <h2>Round Information</h2>
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="course_name">Course Name</label>
+                <input type="text" id="course_name" name="course_name"
+                       value="{{ round.course.name if is_edit else parsed_round.course_name }}" required>
+            </div>
+            <div class="form-group">
+                <label for="date_played">Date Played</label>
+                <input type="date" id="date_played" name="date_played"
+                       value="{{ round.date_played.strftime('%Y-%m-%d') if is_edit else parsed_round.date_played }}" required>
+            </div>
+            <div class="form-group">
+                <label for="holes_played">Holes Played</label>
+                <select id="holes_played" name="holes_played">
+                    <option value="18" {% if (is_edit and round.holes_played == 18) or (not is_edit and parsed_round.holes_played == 18) %}selected{% endif %}>18</option>
+                    <option value="9" {% if (is_edit and round.holes_played == 9) or (not is_edit and parsed_round.holes_played == 9) %}selected{% endif %}>9</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="course_rating">Course Rating</label>
+                <input type="number" id="course_rating" name="course_rating" step="0.1"
+                       value="{{ round.course_rating if is_edit else parsed_round.course_rating }}">
+            </div>
+            <div class="form-group">
+                <label for="slope_rating">Slope Rating</label>
+                <input type="number" id="slope_rating" name="slope_rating"
+                       value="{{ round.slope_rating if is_edit else parsed_round.slope_rating }}">
+            </div>
+            <div class="form-group">
+                <label for="tee_yardage">Total Yardage</label>
+                <input type="number" id="tee_yardage" name="tee_yardage"
+                       value="{{ round.tee_yardage if is_edit else parsed_round.tee_yardage }}">
+            </div>
+        </div>
+        <div class="form-group full-width">
+            <label for="notes">Notes</label>
+            <textarea id="notes" name="notes" rows="2">{{ round.notes if is_edit else '' }}</textarea>
+        </div>
+
+        {% if not is_edit %}
+        <input type="hidden" name="course_garmin_id" value="{{ parsed_round.course_garmin_id }}">
+        <input type="hidden" name="data_quality" value="{{ parsed_round.data_quality }}">
+        <input type="hidden" name="course_par" value="{{ parsed_round.holes|sum(attribute='par') }}">
+        {% endif %}
+    </section>
+
+    <!-- Hole-by-Hole Editor -->
+    <section class="holes-editor">
+        <h2>Hole-by-Hole Data</h2>
+        <div class="table-container">
+            <table class="edit-table">
+                <thead>
+                    <tr>
+                        <th>Hole</th>
+                        <th>Par</th>
+                        <th>Yardage</th>
+                        <th>Score</th>
+                        <th>Fairway</th>
+                        <th>GIR</th>
+                        <th>Putts</th>
+                        <th>Penalties</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% set holes = round.holes if is_edit else parsed_round.holes %}
+                    {% for hole in holes %}
+                    <tr>
+                        <td>{{ hole.hole_number }}</td>
+                        <td>
+                            <input type="number" name="hole_{{ hole.hole_number }}_par"
+                                   value="{{ hole.par }}" min="3" max="6" class="input-small">
+                        </td>
+                        <td>
+                            <input type="number" name="hole_{{ hole.hole_number }}_yardage"
+                                   value="{{ hole.yardage or '' }}" class="input-medium">
+                        </td>
+                        <td>
+                            <input type="number" name="hole_{{ hole.hole_number }}_score"
+                                   value="{{ hole.score }}" min="1" max="15" class="input-small" required>
+                        </td>
+                        <td>
+                            {% if hole.par >= 4 %}
+                            <select name="hole_{{ hole.hole_number }}_fairway" class="input-small">
+                                <option value="">-</option>
+                                <option value="true" {% if hole.fairway_hit %}selected{% endif %}>Yes</option>
+                                <option value="false" {% if hole.fairway_hit == false %}selected{% endif %}>No</option>
+                            </select>
+                            {% else %}
+                            <span>-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <select name="hole_{{ hole.hole_number }}_gir" class="input-small">
+                                <option value="true" {% if hole.gir %}selected{% endif %}>Yes</option>
+                                <option value="false" {% if not hole.gir %}selected{% endif %}>No</option>
+                            </select>
+                        </td>
+                        <td>
+                            <input type="number" name="hole_{{ hole.hole_number }}_putts"
+                                   value="{{ hole.putts }}" min="0" max="10" class="input-small">
+                        </td>
+                        <td>
+                            <input type="number" name="hole_{{ hole.hole_number }}_penalties"
+                                   value="{{ hole.penalties or 0 }}" min="0" max="10" class="input-small">
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td><strong>Total</strong></td>
+                        <td id="total-par">{{ holes|sum(attribute='par') }}</td>
+                        <td id="total-yardage">{{ holes|sum(attribute='yardage') if holes[0].yardage else '-' }}</td>
+                        <td id="total-score">{{ holes|sum(attribute='score') }}</td>
+                        <td colspan="4"></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        <input type="hidden" name="hole_count" value="{{ holes|length }}">
+        <input type="hidden" name="total_score" value="{{ holes|sum(attribute='score') }}">
+    </section>
+
+    <!-- Shot Editor (for full data quality rounds) -->
+    {% if not is_edit and parsed_round.has_shot_data %}
+    <section class="shots-editor">
+        <h2>Shot-by-Shot Data</h2>
+        <p class="help-text">Edit individual shots. Delete erroneous shots or correct lie types and distances.</p>
+
+        {% for hole in parsed_round.holes %}
+        {% if hole.shots %}
+        <div class="hole-shots-edit">
+            <h3>Hole {{ hole.hole_number }}</h3>
+            <table class="shots-edit-table">
+                <thead>
+                    <tr>
+                        <th>Shot</th>
+                        <th>Category</th>
+                        <th>Lie</th>
+                        <th>Distance (yds)</th>
+                        <th>Result (yds)</th>
+                        <th>Club</th>
+                        <th>Delete</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for shot in hole.shots %}
+                    <tr id="shot_{{ hole.hole_number }}_{{ shot.shot_number }}">
+                        <td>{{ shot.shot_number }}</td>
+                        <td>
+                            <select name="hole_{{ hole.hole_number }}_shot_{{ shot.shot_number }}_category">
+                                <option value="OTT" {% if shot.category == 'OTT' %}selected{% endif %}>OTT</option>
+                                <option value="APP" {% if shot.category == 'APP' %}selected{% endif %}>APP</option>
+                                <option value="ARG" {% if shot.category == 'ARG' %}selected{% endif %}>ARG</option>
+                                <option value="PUTT" {% if shot.category == 'PUTT' %}selected{% endif %}>PUTT</option>
+                            </select>
+                        </td>
+                        <td>
+                            <select name="hole_{{ hole.hole_number }}_shot_{{ shot.shot_number }}_lie">
+                                <option value="tee" {% if shot.lie_type == 'tee' %}selected{% endif %}>Tee</option>
+                                <option value="fairway" {% if shot.lie_type == 'fairway' %}selected{% endif %}>Fairway</option>
+                                <option value="rough" {% if shot.lie_type == 'rough' %}selected{% endif %}>Rough</option>
+                                <option value="sand" {% if shot.lie_type == 'sand' %}selected{% endif %}>Sand</option>
+                                <option value="green" {% if shot.lie_type == 'green' %}selected{% endif %}>Green</option>
+                                <option value="recovery" {% if shot.lie_type == 'recovery' %}selected{% endif %}>Recovery</option>
+                            </select>
+                        </td>
+                        <td>
+                            <input type="number" name="hole_{{ hole.hole_number }}_shot_{{ shot.shot_number }}_distance"
+                                   value="{{ shot.distance_to_pin }}" step="0.1" class="input-medium">
+                        </td>
+                        <td>
+                            <input type="number" name="hole_{{ hole.hole_number }}_shot_{{ shot.shot_number }}_result"
+                                   value="{{ shot.result_distance_to_pin }}" step="0.1" class="input-medium">
+                        </td>
+                        <td>
+                            <input type="text" name="hole_{{ hole.hole_number }}_shot_{{ shot.shot_number }}_club"
+                                   value="{{ shot.club_used or '' }}" class="input-medium">
+                        </td>
+                        <td>
+                            <button type="button" class="btn btn-small btn-danger delete-shot"
+                                    onclick="deleteShot('{{ hole.hole_number }}', '{{ shot.shot_number }}')">X</button>
+                        </td>
+                        <input type="hidden" name="hole_{{ hole.hole_number }}_shot_{{ shot.shot_number }}_edited" value="false">
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            <input type="hidden" name="hole_{{ hole.hole_number }}_shot_count" value="{{ hole.shots|length }}" id="hole_{{ hole.hole_number }}_shot_count">
+        </div>
+        {% endif %}
+        {% endfor %}
+    </section>
+    {% endif %}
+
+    <div class="form-actions">
+        <a href="{% if is_edit %}{{ url_for('main.round_detail', round_id=round.id) }}{% else %}{{ url_for('main.import_rounds') }}{% endif %}" class="btn btn-secondary">Cancel</a>
+        <button type="submit" class="btn btn-primary">{% if is_edit %}Save Changes{% else %}Import Round{% endif %}</button>
+    </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function deleteShot(holeNum, shotNum) {
+    const row = document.getElementById(`shot_${holeNum}_${shotNum}`);
+    if (row) {
+        row.remove();
+        // Update shot count
+        const countInput = document.getElementById(`hole_${holeNum}_shot_count`);
+        if (countInput) {
+            countInput.value = parseInt(countInput.value) - 1;
+        }
+    }
+}
+
+// Auto-calculate totals
+document.querySelectorAll('input[name^="hole_"][name$="_score"]').forEach(input => {
+    input.addEventListener('change', updateTotals);
+});
+
+function updateTotals() {
+    let totalScore = 0;
+    document.querySelectorAll('input[name^="hole_"][name$="_score"]').forEach(input => {
+        totalScore += parseInt(input.value) || 0;
+    });
+    document.getElementById('total-score').textContent = totalScore;
+    document.querySelector('input[name="total_score"]').value = totalScore;
+}
+</script>
+{% endblock %}

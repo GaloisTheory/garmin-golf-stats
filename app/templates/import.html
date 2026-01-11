@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}Import Round - Golf Stats{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Import Round from Garmin</h1>
+</div>
+
+{% if error %}
+<div class="error-message">
+    <p>Unable to connect to Garmin. Please check your credentials in the .env file.</p>
+    <p>Required environment variables:</p>
+    <ul>
+        <li><code>GARMIN_EMAIL</code> - Your Garmin Connect email</li>
+        <li><code>GARMIN_PASSWORD</code> - Your Garmin Connect password</li>
+    </ul>
+</div>
+{% elif rounds %}
+<section class="available-rounds">
+    <h2>Available Rounds (Last 90 Days)</h2>
+    <p class="help-text">Select a round to preview and import. Already imported rounds are not shown.</p>
+
+    <div class="table-container">
+        <table class="import-table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Course</th>
+                    <th>Score</th>
+                    <th>Holes</th>
+                    <th>Duration</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for round in rounds %}
+                <tr>
+                    <td>{{ round.date }}</td>
+                    <td>{{ round.course_name }}</td>
+                    <td>{{ round.score or '-' }}</td>
+                    <td>{{ round.holes_played }}</td>
+                    <td>{{ round.duration_minutes }} min</td>
+                    <td>
+                        <a href="{{ url_for('main.import_preview', garmin_id=round.garmin_id) }}" class="btn btn-small btn-primary">
+                            Preview
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% else %}
+<div class="no-rounds">
+    <p>No new rounds found to import.</p>
+    <p>Make sure you have golf rounds recorded in Garmin Connect within the last 90 days.</p>
+</div>
+{% endif %}
+
+<div class="back-link">
+    <a href="{{ url_for('main.overview') }}">&larr; Back to Overview</a>
+</div>
+{% endblock %}

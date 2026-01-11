@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+
+{% block title %}{{ round.course.name }} - {{ round.date_played.strftime('%Y-%m-%d') }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="header-info">
+        <h1>{{ round.course.name if round.course else 'Unknown Course' }}</h1>
+        <p class="round-date">{{ round.date_played.strftime('%B %d, %Y') }}</p>
+    </div>
+    <div class="header-actions">
+        <a href="{{ url_for('main.round_edit', round_id=round.id) }}" class="btn btn-secondary">Edit Round</a>
+        <form action="{{ url_for('main.round_delete', round_id=round.id) }}" method="POST" class="inline-form" onsubmit="return confirm('Are you sure you want to delete this round?');">
+            <button type="submit" class="btn btn-danger">Delete</button>
+        </form>
+    </div>
+</div>
+
+<!-- Round Summary -->
+<section class="round-summary">
+    <div class="summary-cards">
+        <div class="summary-card">
+            <span class="label">Score</span>
+            <span class="value">{{ round.score }}</span>
+            <span class="subvalue {{ 'positive' if round.score_to_par < 0 else 'negative' if round.score_to_par > 0 else '' }}">
+                {{ '%+d'|format(round.score_to_par) if round.score_to_par is not none else 'E' }}
+            </span>
+        </div>
+        <div class="summary-card">
+            <span class="label">Differential</span>
+            <span class="value">{{ '%.1f'|format(round.differential) if round.differential else '-' }}</span>
+        </div>
+        <div class="summary-card">
+            <span class="label">Fairways</span>
+            <span class="value">{{ round.fairways_hit }}/{{ round.fairways_total }}</span>
+            <span class="subvalue">{{ '%.0f%%'|format(round.fairways_hit / round.fairways_total * 100) if round.fairways_total else '-' }}</span>
+        </div>
+        <div class="summary-card">
+            <span class="label">Greens</span>
+            <span class="value">{{ round.greens_hit }}/{{ round.holes|length }}</span>
+            <span class="subvalue">{{ '%.0f%%'|format(round.greens_hit / round.holes|length * 100) }}</span>
+        </div>
+        <div class="summary-card">
+            <span class="label">Putts</span>
+            <span class="value">{{ round.total_putts }}</span>
+            <span class="subvalue">{{ '%.1f'|format(round.total_putts / round.holes|length) }}/hole</span>
+        </div>
+        <div class="summary-card">
+            <span class="label">Scramble</span>
+            <span class="value">{{ round.scrambles_converted }}/{{ round.scramble_opportunities }}</span>
+            <span class="subvalue">{{ '%.0f%%'|format(round.scrambles_converted / round.scramble_opportunities * 100) if round.scramble_opportunities else '-' }}</span>
+        </div>
+    </div>
+</section>
+
+<!-- Strokes Gained Summary -->
+<section class="sg-summary">
+    <h2>Strokes Gained</h2>
+    <div class="sg-cards">
+        {% if sg_pga %}
+        <div class="sg-card {{ 'positive' if sg_pga.sg_ott > 0 else 'negative' if sg_pga.sg_ott < 0 else '' }}">
+            <span class="label">Off The Tee</span>
+            <span class="value">{{ '%+.2f'|format(sg_pga.sg_ott) }}</span>
+        </div>
+        <div class="sg-card {{ 'positive' if sg_pga.sg_app > 0 else 'negative' if sg_pga.sg_app < 0 else '' }}">
+            <span class="label">Approach</span>
+            <span class="value">{{ '%+.2f'|format(sg_pga.sg_app) }}</span>
+        </div>
+        <div class="sg-card {{ 'positive' if sg_pga.sg_arg > 0 else 'negative' if sg_pga.sg_arg < 0 else '' }}">
+            <span class="label">Around Green</span>
+            <span class="value">{{ '%+.2f'|format(sg_pga.sg_arg) }}</span>
+        </div>
+        <div class="sg-card {{ 'positive' if sg_pga.sg_putt > 0 else 'negative' if sg_pga.sg_putt < 0 else '' }}">
+            <span class="label">Putting</span>
+            <span class="value">{{ '%+.2f'|format(sg_pga.sg_putt) }}</span>
+        </div>
+        <div class="sg-card total {{ 'positive' if sg_pga.sg_total > 0 else 'negative' if sg_pga.sg_total < 0 else '' }}">
+            <span class="label">Total</span>
+            <span class="value">{{ '%+.2f'|format(sg_pga.sg_total) }}</span>
+        </div>
+        {% else %}
+        <p>No strokes gained data available for this round.</p>
+        {% endif %}
+    </div>
+</section>
+
+<!-- Hole-by-Hole Scorecard -->
+<section class="scorecard">
+    <h2>Scorecard</h2>
+    <div class="table-container">
+        <table class="scorecard-table">
+            <thead>
+                <tr>
+                    <th>Hole</th>
+                    {% for hole in round.holes[:9] %}
+                    <th>{{ hole.hole_number }}</th>
+                    {% endfor %}
+                    <th class="subtotal">Out</th>
+                    {% for hole in round.holes[9:] %}
+                    <th>{{ hole.hole_number }}</th>
+                    {% endfor %}
+                    <th class="subtotal">In</th>
+                    <th class="total">Tot</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Par</td>
+                    {% for hole in round.holes[:9] %}
+                    <td>{{ hole.par }}</td>
+                    {% endfor %}
+                    <td class="subtotal">{{ round.holes[:9]|sum(attribute='par') }}</td>
+                    {% for hole in round.holes[9:] %}
+                    <td>{{ hole.par }}</td>
+                    {% endfor %}
+                    <td class="subtotal">{{ round.holes[9:]|sum(attribute='par') }}</td>
+                    <td class="total">{{ round.holes|sum(attribute='par') }}</td>
+                </tr>
+                <tr class="score-row">
+                    <td>Score</td>
+                    {% for hole in round.holes[:9] %}
+                    <td class="{% if hole.score < hole.par %}birdie{% elif hole.score == hole.par %}par{% elif hole.score == hole.par + 1 %}bogey{% else %}double{% endif %}">
+                        {{ hole.score }}
+                    </td>
+                    {% endfor %}
+                    <td class="subtotal">{{ round.holes[:9]|sum(attribute='score') }}</td>
+                    {% for hole in round.holes[9:] %}
+                    <td class="{% if hole.score < hole.par %}birdie{% elif hole.score == hole.par %}par{% elif hole.score == hole.par + 1 %}bogey{% else %}double{% endif %}">
+                        {{ hole.score }}
+                    </td>
+                    {% endfor %}
+                    <td class="subtotal">{{ round.holes[9:]|sum(attribute='score') }}</td>
+                    <td class="total">{{ round.score }}</td>
+                </tr>
+                <tr>
+                    <td>FIR</td>
+                    {% for hole in round.holes[:9] %}
+                    <td>{% if hole.par >= 4 %}{{ 'Y' if hole.fairway_hit else 'N' }}{% else %}-{% endif %}</td>
+                    {% endfor %}
+                    <td class="subtotal"></td>
+                    {% for hole in round.holes[9:] %}
+                    <td>{% if hole.par >= 4 %}{{ 'Y' if hole.fairway_hit else 'N' }}{% else %}-{% endif %}</td>
+                    {% endfor %}
+                    <td class="subtotal"></td>
+                    <td class="total"></td>
+                </tr>
+                <tr>
+                    <td>GIR</td>
+                    {% for hole in round.holes[:9] %}
+                    <td>{{ 'Y' if hole.gir else 'N' }}</td>
+                    {% endfor %}
+                    <td class="subtotal"></td>
+                    {% for hole in round.holes[9:] %}
+                    <td>{{ 'Y' if hole.gir else 'N' }}</td>
+                    {% endfor %}
+                    <td class="subtotal"></td>
+                    <td class="total"></td>
+                </tr>
+                <tr>
+                    <td>Putts</td>
+                    {% for hole in round.holes[:9] %}
+                    <td>{{ hole.putts }}</td>
+                    {% endfor %}
+                    <td class="subtotal">{{ round.holes[:9]|sum(attribute='putts') }}</td>
+                    {% for hole in round.holes[9:] %}
+                    <td>{{ hole.putts }}</td>
+                    {% endfor %}
+                    <td class="subtotal">{{ round.holes[9:]|sum(attribute='putts') }}</td>
+                    <td class="total">{{ round.total_putts }}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- Shot Details -->
+<section class="shot-details">
+    <h2>Shot Details</h2>
+    {% for hole in round.holes %}
+    {% if hole.shots %}
+    <div class="hole-shots">
+        <h3>Hole {{ hole.hole_number }} (Par {{ hole.par }}) - Score: {{ hole.score }}</h3>
+        <table class="shots-table">
+            <thead>
+                <tr>
+                    <th>Shot</th>
+                    <th>Category</th>
+                    <th>Lie</th>
+                    <th>Distance</th>
+                    <th>Result</th>
+                    <th>Club</th>
+                    <th>SG</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for shot in hole.shots %}
+                <tr>
+                    <td>{{ shot.shot_number }}</td>
+                    <td>{{ shot.category }}</td>
+                    <td>{{ shot.lie_type }}</td>
+                    <td>{{ '%.0f'|format(shot.distance_to_pin) if shot.distance_to_pin else '-' }} yds</td>
+                    <td>{{ '%.0f'|format(shot.result_distance_to_pin) if shot.result_distance_to_pin else 'Holed' }} {% if shot.result_distance_to_pin %}yds{% endif %}</td>
+                    <td>{{ shot.club_used or '-' }}</td>
+                    <td class="{{ 'positive' if shot.strokes_gained and shot.strokes_gained > 0 else 'negative' if shot.strokes_gained and shot.strokes_gained < 0 else '' }}">
+                        {{ '%+.2f'|format(shot.strokes_gained) if shot.strokes_gained else '-' }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+    {% endfor %}
+</section>
+
+<!-- Notes -->
+{% if round.notes %}
+<section class="notes">
+    <h2>Notes</h2>
+    <p>{{ round.notes }}</p>
+</section>
+{% endif %}
+
+<div class="back-link">
+    <a href="{{ url_for('main.overview') }}">&larr; Back to Overview</a>
+</div>
+{% endblock %}
